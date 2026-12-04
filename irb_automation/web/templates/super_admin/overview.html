@@ -3,7 +3,7 @@
 {% from "super_admin/_metrics.html" import dashboard %}
 {% set tab = 'overview' %}
 {% block admin_title %}사용량 통계{% endblock %}
-{% block scripts %}<script src="/static/super_admin_metrics.js" defer></script>{% endblock %}
+{% block scripts %}<script src="/static/super_admin_metrics.js?v={{ asset_v }}" defer></script>{% endblock %}
 {% block admin_content %}
 <h1>사용량 통계</h1>
 <div class="sa-metrics" data-metrics="{{ {'daily': metrics.daily, 'heatmap': metrics.heatmap}|kjson }}">

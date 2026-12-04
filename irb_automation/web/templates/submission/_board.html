@@ -1,5 +1,5 @@
 {# 서류 탭: 체크리스트형 제출 현황판 + 다중 업로드. 변수: p, board, user, csrf_input, rs, settings #}
-<link rel="stylesheet" href="/static/submission.css">
+<link rel="stylesheet" href="/static/submission.css?v={{ asset_v }}">
 <div class="card">
   <div class="sub-head">
     <h2>서류함 <span class="hint">필수 서류는 IRB 사전점검 기준 · 점검 결과는 최근 서류 점검</span></h2>
@@ -75,5 +75,5 @@
     <p><button class="btn-primary" type="submit">올리기</button></p>
   </form>
 </div>
-<script src="/static/submission.js" defer></script>
+<script src="/static/submission.js?v={{ asset_v }}" defer></script>
 {% endif %}

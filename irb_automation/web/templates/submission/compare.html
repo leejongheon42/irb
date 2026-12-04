@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}버전 비교{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="/static/submission.css">
+<link rel="stylesheet" href="/static/submission.css?v={{ asset_v }}">
 <div class="topbar">
   <div>
     <div class="muted small"><a href="/protocols/{{ p.id }}#documents">{{ p.protocol_no or p.title }}</a> · {{ rs.label("document_types", doc.doc_type) }}</div>

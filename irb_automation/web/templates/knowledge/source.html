@@ -2,7 +2,7 @@
 {% import "knowledge/_related.html" as kn %}
 {% block title %}{{ src.title }}{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="/static/knowledge.css">
+<link rel="stylesheet" href="/static/knowledge.css?v={{ asset_v }}">
 <div class="topbar">
   <div>
     <div class="kn-meta">{{ kn.kind_badge(src.kind) }} {{ src.ref }}{% if src.version %} · 버전 {{ src.version }}{% endif %} · 갱신 {{ src.updated_at|fmt }}</div>

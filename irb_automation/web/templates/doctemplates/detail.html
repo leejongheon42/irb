@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ tpl.name }}{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="/static/doctemplates.css">
+<link rel="stylesheet" href="/static/doctemplates.css?v={{ asset_v }}">
 <div class="topbar">
   <div>
     <div class="muted small"><a href="/admin/templates">기관 서식 관리</a> · {{ rs.label("document_types", tpl.doc_type) }} · {{ tpl.fmt|upper }} · v{{ tpl.version }} · SHA-256 <code>{{ tpl.sha256[:12] }}…</code></div>

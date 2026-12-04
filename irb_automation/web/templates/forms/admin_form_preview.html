@@ -2,7 +2,7 @@
 {% import "forms/_fields.html" as ff %}
 {% block title %}양식 미리보기{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="/static/forms.css">
+<link rel="stylesheet" href="/static/forms.css?v={{ asset_v }}">
 <div class="topbar">
   <div><h1>{{ d.name }} <span class="muted">v{{ d.version }}</span></h1>
     <div class="sub">{{ kind_label(d.kind, d.schema) }} · {% if d.active %}<span class="badge b-ok">활성</span>{% else %}비활성{% endif %}</div></div>

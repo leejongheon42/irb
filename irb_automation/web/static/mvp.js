@@ -12,7 +12,10 @@ import {droppedFiles} from './mvp-folders.mjs';
     const rowTemplate = document.querySelector('#mvp-upload-row');
     const start = document.querySelector('#mvp-start button');
     const clear = document.querySelector('#mvp-clear button');
+    const startHint = document.querySelector('#mvp-start-hint');
     let uploading = false;
+    const sizeLabel = bytes => bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB`
+      : bytes >= 1024 ? `${Math.round(bytes / 1024)} KB` : `${bytes} B`;
 
     async function sendFile(file, path) {
       const data = new FormData(form);
@@ -69,7 +72,7 @@ import {droppedFiles} from './mvp-folders.mjs';
           }
           const row = rowTemplate.content.firstElementChild.cloneNode(true);
           const fields = {
-            name: file.relative_path || file.name, fmt: file.fmt.toUpperCase() || '—', size: `${file.size.toLocaleString()} B`,
+            name: file.relative_path || file.name, fmt: file.fmt.toUpperCase() || '—', size: sizeLabel(file.size),
             doc_type_label: file.doc_type_label || '—', status: file.status === 'ok' ? '업로드됨' : '거부됨',
             message: file.message,
           };
@@ -94,6 +97,7 @@ import {droppedFiles} from './mvp-folders.mjs';
         document.querySelector('#mvp-empty').hidden = !empty;
         document.querySelector('#mvp-file-list').hidden = empty;
         start.disabled = !rows.querySelector('[data-file-status="ok"]');
+        if (startHint) startHint.hidden = !start.disabled;
         clear.disabled = empty;
         input.value = folder.value = '';
         uploading = input.disabled = pickFolder.disabled = false;
@@ -329,7 +333,18 @@ import {droppedFiles} from './mvp-folders.mjs';
             window.location.reload();
             return;
           }
-          if (stage.textContent !== result.stage) stage.textContent = result.stage;
+          if (stage.textContent !== result.stage) {
+            stage.textContent = result.stage;
+            const steps = Array.from(document.querySelectorAll('[data-stages] [data-stage]'));
+            const current = steps.findIndex(step => step.dataset.stage === result.stage);
+            if (current >= 0) {
+              steps.forEach((step, index) => {
+                step.toggleAttribute('data-done', index < current);
+                if (index === current) step.setAttribute('aria-current', 'step');
+                else step.removeAttribute('aria-current');
+              });
+            }
+          }
           failure.hidden = true;
         } else {
           failure.hidden = false;

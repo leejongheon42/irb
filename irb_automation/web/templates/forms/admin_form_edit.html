@@ -2,7 +2,7 @@
 {% import "forms/_fields.html" as ff %}
 {% block title %}양식 편집{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="/static/forms.css">
+<link rel="stylesheet" href="/static/forms.css?v={{ asset_v }}">
 <div class="topbar">
   <div><h1>{{ kind_label(kind) }}</h1>
     <div class="sub">{% if base %}v{{ base.version }}을(를) 바탕으로 새 버전을 만듭니다.{% else %}새 양식 정의{% endif %} 저장하면 새 버전으로 기록되고, 기존 버전과 과거 제출본은 그대로 보존됩니다.</div></div>

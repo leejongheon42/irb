@@ -2,7 +2,7 @@
 {% import "forms/_fields.html" as ff %}
 {% block title %}{{ spec.label }}{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="/static/forms.css">
+<link rel="stylesheet" href="/static/forms.css?v={{ asset_v }}">
 <div class="topbar">
   <div><h1>{{ spec.label }}</h1>
     <div class="sub">{{ p.protocol_no or "과제번호 미부여" }} · {{ p.title }} · 작성자 {{ target.full_name }}

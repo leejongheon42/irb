@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title>{% block title %}{% endblock %}</title>
-  <link rel="stylesheet" href="/static/print.css">
+  <link rel="stylesheet" href="/static/print.css?v={{ asset_v }}">
 </head>
 <body>
 <div class="toolbar">
@@ -13,6 +13,6 @@
 <div class="page">
 {% block body %}{% endblock %}
 </div>
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v={{ asset_v }}"></script>
 </body>
 </html>

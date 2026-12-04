@@ -104,7 +104,7 @@ def run_ai(docs: list[QCDoc], found: list[dict], protocol_summary: str = "", db=
     from ..ai import tier
 
     if not ai.ai_enabled():
-        return [], {"status": "skipped", "message": "AI 기능이 꺼져 있어 규칙 기반 점검만 수행했습니다(IRB_AI_ENABLED)."}
+        return [], {"status": "skipped", "message": "AI 기능이 꺼져 있어 규칙 기반 점검만 수행했습니다."}
     readable = [d for d in docs if d.text.strip()]
     if not readable:
         return [], {"status": "skipped", "message": "AI로 분석할 텍스트가 없습니다."}

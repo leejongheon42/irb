@@ -64,6 +64,21 @@ def _file_version(name: str) -> str:
 
 templates.env.filters["file_version"] = _file_version
 templates.env.globals["ACTION_LABELS"] = ACTION_LABELS
+
+
+def _asset_version() -> str:
+    """정적 파일이 바뀌면 달라지는 짧은 값. 링크에 붙여 배포 후 브라우저가 예전 CSS·JS를 쓰지 않게 한다."""
+    import hashlib
+
+    digest = hashlib.sha1()
+    for path in sorted((Path(__file__).parent / "static").glob("*")):
+        if path.is_file():
+            digest.update(path.name.encode())
+            digest.update(path.read_bytes())
+    return digest.hexdigest()[:10]
+
+
+templates.env.globals["asset_v"] = _asset_version()
 templates.env.globals["STATUS_LABELS"] = STATUS_LABELS
 templates.env.globals["ROLE_LABELS"] = ROLE_LABELS
 templates.env.globals["Role"] = Role

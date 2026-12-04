@@ -3,7 +3,7 @@
 {% import "pipeline/_macros.html" as pm %}
 {% block title %}문서 분석 #{{ run.id }}{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="/static/pipeline.css">
+<link rel="stylesheet" href="/static/pipeline.css?v={{ asset_v }}">
 <div class="topbar">
   <div><div class="muted small">{{ kind_labels.get(run.kind, run.kind) }} · #{{ run.id }}{% if protocol %} · <a href="/protocols/{{ protocol.id }}">{{ protocol.protocol_no or "과제 #" ~ protocol.id }}</a>{% endif %}</div>
     <h1>{{ run.input_name }}</h1></div>
@@ -115,5 +115,5 @@
 {% endif %}
 </div>
 {% endif %}
-<script src="/static/pipeline.js" defer></script>
+<script src="/static/pipeline.js?v={{ asset_v }}" defer></script>
 {% endblock %}

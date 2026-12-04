@@ -40,7 +40,10 @@ def login_form(request: Request, user: User | None = Depends(current_user_option
         if user.is_super_admin:
             return RedirectResponse("/super-admin", status_code=303)
         return RedirectResponse("/mvp" if get_settings().mvp_mode else "/", status_code=303)
-    return render(request, "login.html")
+    settings = get_settings()
+    # 공개 체험 계정이 기본 비밀번호일 때만 한 번에 들어가는 버튼을 보여 준다(바꾼 비밀번호는 화면에 내보내지 않는다).
+    guest_demo = settings.builtin_accounts and settings.guest_password == "guest"
+    return render(request, "login.html", guest_demo=guest_demo)
 
 
 @router.post("/login", dependencies=[Depends(verify_csrf)])

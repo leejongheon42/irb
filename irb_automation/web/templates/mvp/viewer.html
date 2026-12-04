@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ current.name if current else '문서 뷰어' }} · 문서 뷰어</title>
-  <link rel="stylesheet" href="/static/app.css">
-  <link rel="stylesheet" href="/static/mvp.css">
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
+  <link rel="stylesheet" href="/static/mvp.css?v={{ asset_v }}">
 </head>
 <body class="viewer-body">
 {% set doc_url = '/mvp/review/' ~ run.id ~ '/documents/' ~ (current.key if current else '') %}
@@ -67,6 +67,6 @@
   </main>
 </div>
 {% endif %}
-<script src="/static/mvp.js" defer></script>
+<script src="/static/mvp.js?v={{ asset_v }}" defer></script>
 </body>
 </html>

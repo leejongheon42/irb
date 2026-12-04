@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block styles %}<link rel="stylesheet" href="/static/mvp.css">{% endblock %}
+{% block styles %}<link rel="stylesheet" href="/static/mvp.css?v={{ asset_v }}">{% endblock %}
 {% block header %}
 <header class="mvp-header">
   <div class="mvp-container mvp-header-inner">
     <a class="mvp-brand" href="/mvp">IRB 서류 심사</a>
     <div class="mvp-account">
       {% if user.is_super_admin %}<a class="btn" href="/super-admin">서비스 관리</a>{% endif %}
-      <span>{{ user.full_name }}{% if ai_label %} · <span class="small muted">AI: {{ ai_label }}</span>{% endif %}</span>
+      <span class="mvp-user">{{ user.full_name }}{% if ai_label %}<span class="mvp-ai-tier">AI · {{ ai_label }}</span>{% endif %}</span>
       <form method="post" action="/logout">{{ csrf_input }}<button class="btn-ghost" type="submit">로그아웃</button></form>
     </div>
   </div>
@@ -16,9 +16,16 @@
 <div class="mvp-container mvp-content">
   <nav aria-label="심사 진행 단계">
     <ol class="mvp-steps">
+      {% set has_run = run is defined and run %}
+      {% set links = ['/mvp',
+                      ('/mvp/review/' ~ run.id) if has_run else '',
+                      ('/mvp/review/' ~ run.id ~ '/scores') if has_run and run.status == 'done' else ''] %}
       {% for label in ['서류 업로드', '심사·채점', '점수표'] %}
-      <li{% if loop.index == step %} aria-current="step"{% endif %}>
-        <span class="mvp-step-number">{{ loop.index }}</span> {{ label }}
+      <li{% if loop.index == step %} aria-current="step"{% elif loop.index < step %} data-done{% endif %}>
+        {% if links[loop.index0] and loop.index != step %}<a href="{{ links[loop.index0] }}">{% endif %}
+        <span class="mvp-step-number" aria-hidden="true">{% if loop.index < step %}✓{% else %}{{ loop.index }}{% endif %}</span>
+        <span class="visually-hidden">{{ loop.index }}단계{% if loop.index < step %}(완료){% endif %}</span> {{ label }}
+        {% if links[loop.index0] and loop.index != step %}</a>{% endif %}
       </li>
       {% endfor %}
     </ol>
@@ -26,4 +33,4 @@
   {% block mvp_content %}{% endblock %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="/static/mvp.js" type="module"></script>{% endblock %}
+{% block scripts %}<script src="/static/mvp.js?v={{ asset_v }}" type="module"></script>{% endblock %}

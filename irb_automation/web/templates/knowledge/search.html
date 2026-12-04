@@ -2,7 +2,7 @@
 {% import "knowledge/_related.html" as kn %}
 {% block title %}관련 정보 검색{% endblock %}
 {% block content %}
-<link rel="stylesheet" href="/static/knowledge.css">
+<link rel="stylesheet" href="/static/knowledge.css?v={{ asset_v }}">
 <div class="topbar">
   <div><h1>관련 정보 검색</h1>
     <div class="sub">법령·지침 요약, 기관 SOP, 검토 의견 가이드, FAQ{% if precedent_full %}, 과거 과제·심의 선례{% else %}, 열람 가능한 본인 과제{% endif %}에서 근거를 찾습니다.</div></div>

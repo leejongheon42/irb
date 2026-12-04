@@ -150,7 +150,7 @@
 <section class="card" aria-labelledby="deductions-heading">
   <h2 id="deductions-heading" tabindex="-1">감점 항목 <span class="mvp-result-count" data-finding-count>{{ run.counts.deductions|length }}건</span></h2>
   {% for area in run.counts.areas.values() if area.issue_ids %}
-  <details class="mvp-details"{% if loop.length == 1 or area.issue_ids|length <= 4 %} open{% endif %}>
+  <details class="mvp-details"{% if loop.length == 1 or area.issue_ids|length <= 4 or area.counts.critical %} open{% endif %}>
     <summary>{{ area.label }} <span class="muted" data-finding-count>{{ area.issue_ids|length }}건</span></summary>
     <ul class="mvp-findings">
       {% for id in area.issue_ids %}{{ finding(issues[id], run, scoring, source_locations.get(id|string, [])) }}{% endfor %}
@@ -175,7 +175,7 @@
     <table class="mvp-files">
       <thead><tr><th>서류명</th><th>서류 종류</th><th>이슈</th><th>감점 소계</th><th>본문 인식</th></tr></thead>
       <tbody>{% for doc in run.docs %}
-        <tr><th scope="row">{{ doc.name }} {% if doc.path %}<a class="mvp-view-link" data-document-viewer target="irb-document-viewer" href="/mvp/review/{{ run.id }}/viewer?doc={{ doc.key }}">문서 뷰어 새 창 ↗</a>{% endif %}</th><td>{{ doc.label }}</td><td>{{ doc.issues }}건</td>
+        <tr><th scope="row">{{ doc.name }} {% if doc.path %}<a class="mvp-view-link" data-document-viewer target="irb-document-viewer" href="/mvp/review/{{ run.id }}/viewer?doc={{ doc.key }}">원문 보기 <span aria-hidden="true">↗</span><span class="visually-hidden">(새 창)</span></a>{% endif %}</th><td>{{ doc.label }}</td><td>{{ doc.issues }}건</td>
           <td>{{ run.counts.documents[doc.key].deduction }}점</td><td>{{ '인식됨' if doc.chars else '본문을 읽지 못함' }}</td></tr>
       {% endfor %}</tbody>
     </table>
