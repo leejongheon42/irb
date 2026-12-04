@@ -99,9 +99,12 @@ def check_version(doc: QCDoc) -> list[dict]:
     out = []
     fv = F.version_from_filename(doc.name)
     text = doc.text
-    if doc.doc_type == "amendment_table":
+    amendment_application = (doc.doc_type == "application" and
+                             re.search(r"변경[\s_]*(?:심의[\s_]*)?(?:신청|의뢰)서", doc.name + "\n" + text[:300]))
+    if doc.doc_type == "amendment_table" or amendment_application:
         main, marker, footer = text.partition("\n[QC: 머리글·바닥글]")
-        cover = re.split(r"(?m)^(?:#\s*)?\d+[.)]?[ \t]+\D|^변경\s*항목[ \t]*\|", main, maxsplit=1)[0]
+        cover = re.split(r"(?m)^(?:#+[ \t]*)?\d+(?:[.)]|절)?[ \t]+\D|^\|?[ \t]*변경\s*항목[ \t]*\|",
+                         main, maxsplit=1)[0]
         text = cover + marker + footer
     body = F.versions_in_body(text)
     body_vals = sorted({b.value for b in body})
@@ -228,7 +231,7 @@ def check_regulatory(doc: QCDoc, protocol: Any | None) -> list[dict]:
     out = []
     min_years = int(criteria().get("regulatory", {}).get("min_retention_years", 3))
     for f in doc.facts:
-        if f.key == "retention" and int(f.value) < min_years:
+        if f.key == "retention" and f.field != "retention_contact" and int(f.value) < min_years:
             out.append(_issue(
                 "major", "regulatory", f"자료 보관 기간이 {min_years}년 미만입니다", doc=doc, evidence=f.line,
                 detail="문서의 자료 종류와 보관 기간의 적용 근거를 확인해 주세요.",

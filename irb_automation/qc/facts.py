@@ -127,6 +127,11 @@ _DURATION = re.compile(
     r"(?:시험|참여|투약|투여|치료|관찰)\s*기간\s*(?:은|는|:|：)?\s*(?:총|약)?\s*(\d+)\s*(주|개월|달|일|년)"
 )
 _RETENTION = re.compile(r"(\d+)\s*년\s*(?:(?:간|동안)?\s*(?:보관|보존)|(?:이\s*지나면|후|뒤)\s*(?:폐기|파기|삭제))")
+_RETENTION_ANCHOR = re.compile(r"연구\s*종료|예정\s*종료일|수집일\s*부터")
+_RETENTION_SUBJECT = re.compile(
+    r"(?P<contact>이메일\s*(?:주소|목록|파일)|연락처\s*(?:목록|파일)|연락\s*파일)"
+    r"|(?P<analysis>분석(?:용)?\s*(?:자료|파일|데이터))"
+)
 _DRUG = re.compile(r"(?:시험약|연구약|시험약물|시험제품|임상시험용\s*의약품)\s*(?:명|명칭)?\s*(?:은|는|:|：)\s*([A-Za-z가-힣][A-Za-z0-9가-힣\-]{1,30})")
 _PI = re.compile(r"(?:연구책임자|책임연구자|연구 책임자)\s*(?:성명|이름)?\s*(?:은|는|:|：)\s*([가-힣]{2,4})(?![가-힣])")
 _TITLE = re.compile(r"(?:연구\s*제목|연구\s*과제명|과제명|연구명)\s*(?:\(국문\))?\s*[:：]\s*(.{6,200})")
@@ -185,7 +190,9 @@ def extract(text: str) -> list[Fact]:
         unit = UNIT_ALIASES.get(m.group(2), m.group(2))
         facts.append(Fact("duration", f"{int(m.group(1))}{unit}", m.group(0).strip(), _line_of(text, m.start())))
     for m in _RETENTION.finditer(text):
-        facts.append(Fact("retention", str(int(m.group(1))), m.group(0).strip(), _line_of(text, m.start())))
+        context = re.split(r"(?<=[.!?。])\s+|[;\n]", text[max(0, m.start() - 110):m.start()])[-1]
+        facts.append(_with_scope(Fact("retention", str(int(m.group(1))), m.group(0).strip(),
+                                      _line_of(text, m.start())), context + m[0]))
     for m in _DRUG.finditer(text):
         facts.append(Fact("drug", m.group(1).strip().lower(), m.group(1).strip(), _line_of(text, m.start())))
     for m in _PI.finditer(text):
@@ -236,7 +243,14 @@ def _with_scope(fact: Fact, context: str = "") -> Fact:
             scope += "|" + drug[1].lower()
         uncertain |= bool(re.search(r"필요\s*시|증량|감량|교대", line, re.I))
     elif fact.key == "retention":
-        scope = next(iter(re.findall(r"연구\s*종료\s*후|수집일\s*부터", line)), "").replace(" ", "")
+        anchor = _RETENTION_ANCHOR.search(line)
+        scope = ("수집일부터" if anchor[0].startswith("수집일") else "연구종료후") if anchor else ""
+        subjects = list(_RETENTION_SUBJECT.finditer(line))
+        subject = subjects[-1].lastgroup if subjects else None
+        if subject == "contact":
+            field = "retention_contact"
+        elif subject == "analysis":
+            scope += "|분석자료"
     elif fact.key in ("study_period", "data_period"):
         uncertain |= "?" in fact.value or bool(re.search(r"기관별|예상|잠정", line))
     return replace(fact, field=field, scope=scope, ambiguous=uncertain)

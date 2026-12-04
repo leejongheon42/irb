@@ -154,6 +154,7 @@ def _crf_findings(doc: QCDoc, declarations: list[Citation]) -> Iterator[dict]:
 
 def study_findings(docs: list[QCDoc]) -> Iterator[dict]:
     from .interview_amendment import interview_findings
+    from .operative_consistency import operating_findings
     from .retrospective import retrospective_findings
 
     protocols = [doc for doc in docs if doc.doc_type == "protocol"]
@@ -163,6 +164,7 @@ def study_findings(docs: list[QCDoc]) -> Iterator[dict]:
         return
     yield from retrospective_findings(protocols[0], docs)
     yield from interview_findings(protocols[0], docs)
+    yield from operating_findings(protocols[0], docs)
     declarations = _declared_fields(protocols[0])
     if not declarations:
         return
@@ -178,9 +180,9 @@ def study_findings(docs: list[QCDoc]) -> Iterator[dict]:
 
 
 def combine_study_findings(docs: list[QCDoc], findings: list[dict]) -> list[dict]:
-    """Prefer the cross-document waiver explanation to its generic missing-content duplicate."""
+    """Prefer a sourced contradiction to a duplicate missing-content finding."""
     specific = list(study_findings(docs))
-    explained_waivers = {issue["doc"] for issue in specific if issue["code"] == "RETRO_WAIVER_RATIONALE"}
-    return [*(issue for issue in findings if not (
-        issue["doc"] in explained_waivers and issue["code"] == "REQ_WAIVER_REQUEST_IMPRACTICABLE"
-    )), *specific]
+    generic = {"RETRO_WAIVER_RATIONALE": "REQ_WAIVER_REQUEST_IMPRACTICABLE",
+               "OPERATIVE_INJURY_DISCLOSURE": "REQ_CONSENT_FORM_COMPENSATION"}
+    replaced = {(issue["doc"], generic[issue["code"]]) for issue in specific if issue["code"] in generic}
+    return [*(issue for issue in findings if (issue["doc"], issue["code"]) not in replaced), *specific]
