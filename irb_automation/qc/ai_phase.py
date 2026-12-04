@@ -15,6 +15,7 @@ from .rules import flag_meta, rules
 log = logging.getLogger(__name__)
 
 MAX_TOTAL_CHARS = 600_000  # 큰 묶음은 한도를 넘지 않는 단위로 나누어 분석한다.
+MIN_QUOTE_CHARS = 8  # 공백을 뺀 인용의 최소 길이(ai_verify와 같은 기준)
 _SINGLE_DOC_CATEGORY = {"M06": "required", "M07": "terminology", "M08": "typo", "M09": "numbers"}
 _QUOTED = re.compile(r'["“”「『]([^"“”「」『』]{4,300})["“”」』]')
 _FOCUS_TYPES = {"protocol", "consent_form", "crf"}
@@ -191,8 +192,8 @@ def _analyze(readable: list[QCDoc], found: list[dict], protocol_summary: str, db
         """인용이 실제로 들어 있는 문서. 모델이 적은 번호를 먼저 보고, 틀렸으면 나머지에서 찾는다."""
         needle = "".join(quote.split())
         claimed = readable[index] if 0 <= index < len(readable) else None
-        if not needle:
-            return None
+        if len(needle) < MIN_QUOTE_CHARS:
+            return None  # 한두 글자 인용은 어느 문서에나 있어 근거가 되지 않는다.
         if claimed is not None and needle in squashed[claimed.key]:
             return claimed
         matches = [d for d in readable if d is not claimed and needle in squashed[d.key]]

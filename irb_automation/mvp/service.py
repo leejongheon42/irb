@@ -37,6 +37,9 @@ STALE_AFTER = timedelta(minutes=10)
 _executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="irb-mvp")
 # 이 프로세스에서 지금 돌고 있는 심사. AI 호출은 한 단계에서 10분 넘게 걸릴 수 있어 시간만으로 중단을 판정하지 않는다.
 _running: set[int] = set()
+# 이 프로세스의 작업 대기열에 들어가 아직 시작하지 않은 심사(run_id, attempt). 작업자가 모두 바쁠 때 대기 시간이
+# STALE_AFTER를 넘어도 중단된 심사로 처리하지 않는다.
+_queued: set[tuple[int, str]] = set()
 _running_lock = threading.Lock()
 
 
@@ -111,6 +114,8 @@ def _dispatch(db: Session, run_id: int, attempt: str) -> None:
     review = tier.carry(_review)  # 요청한 계정의 AI 등급을 백그라운드 스레드로 넘긴다.
 
     def after_commit(_session: Session) -> None:
+        with _running_lock:
+            _queued.add((run_id, attempt))
         _executor.submit(review, run_id, attempt)
 
     event.listen(db, "after_commit", after_commit, once=True)
@@ -151,7 +156,7 @@ def expire_stalled(db: Session, user_id: int, run_id: int | None = None) -> None
     if run_id is not None:
         stale = stale.where(QCRun.id == run_id)
     with _running_lock:
-        alive = tuple(_running)
+        alive = tuple({*_running, *(queued_id for queued_id, _ in _queued)})
     if alive:
         stale = stale.where(QCRun.id.not_in(alive))
     db.execute(stale.values(status="failed", stage="", error="심사가 중단되었습니다. 다시 심사해 주세요."))
@@ -170,6 +175,7 @@ def _advance(db: Session, run_id: int, attempt: str, previous: str, status: str,
 
 def _review(run_id: int, attempt: str) -> None:
     with _running_lock:
+        _queued.discard((run_id, attempt))
         _running.add(run_id)
     try:
         _run_review(run_id, attempt)

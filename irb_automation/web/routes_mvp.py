@@ -32,6 +32,7 @@ log = logging.getLogger(__name__)
 CurrentUser = Annotated[User, Depends(current_user)]
 Db = Annotated[Session, Depends(get_db)]
 PART_BYTES = 3 * 1024 * 1024
+MAX_OPEN_TRANSFERS = 4  # 브라우저가 동시에 올리는 대용량 파일 수보다 넉넉하게
 
 
 class UploadRow(BaseModel):
@@ -133,9 +134,16 @@ def add_file_part(user: CurrentUser, db: Db, part: Annotated[UploadFile, File()]
     if index == 0:
         if transfer:
             raise HTTPException(400, "새 업로드를 다시 시작해 주세요.")
+        service.purge_expired_parts(db)
+        # 끝나지 않은 분할 전송이 DB에 쌓이지 않도록 사용자별로 최근 전송 몇 개만 남기고 오래된 것은 버린다.
+        stale = db.scalars(select(MvpUploadPart.transfer).where(MvpUploadPart.user_id == user.id)
+                           .group_by(MvpUploadPart.transfer).order_by(func.max(MvpUploadPart.expires_at).desc())
+                           .offset(MAX_OPEN_TRANSFERS - 1)).all()
+        if stale:
+            db.execute(delete(MvpUploadPart).where(MvpUploadPart.user_id == user.id,
+                                                   MvpUploadPart.transfer.in_(stale)))
         transfer = uuid4().hex
         expires_at = now() + timedelta(hours=1)
-        service.purge_expired_parts(db)
     else:
         group = (MvpUploadPart.transfer == transfer, MvpUploadPart.user_id == user.id)
         # A row write serializes parts on both SQLite and PostgreSQL.

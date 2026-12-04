@@ -64,9 +64,12 @@ def inspect_bundle(docs: list["QCDoc"], profile: Profile, protocol: "Protocol | 
             result, reason = "na", "과제의 제출 상태를 반영했습니다."
         elif not present and answer in ("out_of_scope", "not_applicable"):
             result, reason = "na", "이번 점검 범위 아님" if answer == "out_of_scope" else "제출자가 해당 없음으로 표시했습니다."
-        elif not condition_met:
+        elif not condition_met and not present:
+            # 적용 조건이 불분명해도 파일이 이미 제출됐다면 제출 여부를 다시 묻지 않는다.
             if role in ("consent_form", "waiver_request") and not profile.get("consent"):
                 result, reason = "needs_check", "applicability_unknown"
+            elif role == "exemption_request" and profile.get("drug"):
+                result, reason = "na", "약물을 투여하는 연구는 심의면제 대상이 아닙니다."
             elif role in ("training_cert", "exemption_request") and profile.get("application") == "unknown":
                 result, reason = "needs_check", "applicability_unknown"
             elif role in ("crf", "questionnaire") and not profile.get("method"):

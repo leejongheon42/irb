@@ -23,7 +23,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import audit
-from ..config import get_settings
 from ..deid import patterns as P
 from ..engine.ruleset import get_ruleset
 from ..models import Protocol, Role, User

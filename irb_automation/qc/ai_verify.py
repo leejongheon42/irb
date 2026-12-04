@@ -111,6 +111,24 @@ def _cites_same_total_conflict(issue: Mapping[str, Any], locations: list[dict[st
     return len({value for _, value in observed}) >= 2 and cited == observed
 
 
+def _rebuttal_skips_observed_values(issue: Mapping[str, Any], locations: list[dict[str, str]]) -> bool:
+    """A cross-document rebuttal must quote, for every document, the line holding the value the rule compared.
+
+    Without this a model (or an instruction planted in a document) can dismiss a real mismatch by quoting any
+    unrelated sentence from each file.
+    """
+    if issue.get("within") != "cross" or issue.get("result") != "mismatch":
+        return False
+    cited: dict[str, list[str]] = {}
+    for loc in locations:
+        cited.setdefault(loc["doc"], []).append("".join(loc["quote"].split()))
+    for observed in issue.get("locations", []):
+        value = "".join((observed.get("value") or "").split())
+        if value and not any(value in quote for quote in cited.get(observed["doc"], [])):
+            return True
+    return False
+
+
 def _unsupported_disclosure_rebuttal(issue: Mapping[str, Any], locations: list[dict[str, str]]) -> bool:
     check = {"REQ_CONSENT_FORM_IRB_CONTACT": has_committee_contact,
              "REQ_CONSENT_FORM_COMPENSATION": has_injury_coverage}.get(issue.get("code"))
@@ -201,6 +219,9 @@ def verify_rule_findings(docs: list[QCDoc], issues: list[dict], db=None, user=No
             elif verdict == "false_positive" and _cites_conflicting_collection_or_payment(issue, locations):
                 verdict = "uncertain"
                 reason = "재검토 인용에서도 문서에 기재된 채취량 또는 지급액이 서로 다르게 확인됩니다."
+            elif verdict == "false_positive" and _rebuttal_skips_observed_values(issue, locations):
+                verdict = "uncertain"
+                reason = "재검토 인용에 규칙이 비교한 값이 들어 있지 않아 불일치를 해소했다고 볼 수 없습니다."
             elif verdict == "false_positive" and _unsupported_disclosure_rebuttal(issue, locations):
                 verdict = "uncertain"
                 reason = "재검토 인용에서 해당 연락처 또는 손상 보상 안내를 확인하지 못했습니다."

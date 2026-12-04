@@ -218,7 +218,7 @@ def build_pdf(protocol: Protocol, user: User) -> tuple[bytes, list[dict[str, Any
             continue
         start = len(writer.pages)
         writer.append(it.reader, import_outline=False)
-        writer.add_outline_item(f"{row['no']:02d} {row['label']} v{row['version']}", start)
+        writer.add_outline_item(title=f"{row['no']:02d} {row['label']} v{row['version']}", page_number=start)
     writer.add_metadata({"/Title": f"{protocol.protocol_no or ''} 심의자료 합본", "/Creator": "IRB 자동화 솔루션"})
     out = io.BytesIO()
     writer.write(out)

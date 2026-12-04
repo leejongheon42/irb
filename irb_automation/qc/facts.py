@@ -29,7 +29,10 @@ _VER_BODY = re.compile(
     r"(?:버전|버젼|Version|Ver\.?|VER\.?|개정\s*번호|판\s*번호)\s*[:：]?\s*[vV]?\s*(\d+(?:\.\d+){0,2})"
     r"|(?<![A-Za-z0-9])[vV]\s?(\d+\.\d+(?:\.\d+)?)(?![\d.])"
 )
-_VER_FILE = re.compile(r"(?:[vV](?:er(?:sion)?)?[ ._-]?|버전[ ._-]?)(\d+(?:[._]\d+){0,2})(?![\d])")
+_VER_FILE = re.compile(
+    r"(?:(?<![A-Za-z0-9])[vV](?:er(?:sion)?)?\.?[ _-]?|버전[ _-]?)(\d+(?:\.\d+){0,2})(?![\d.])"
+    r"|(?<=[A-Za-z])[vV](\d+\.\d+(?:\.\d+)?)(?![\d.])"
+)
 
 
 def normalize_version(v: str) -> str:
@@ -42,7 +45,7 @@ def normalize_version(v: str) -> str:
 def version_from_filename(name: str) -> str | None:
     stem = re.sub(r"\.[A-Za-z0-9]+$", "", name)
     found = list(_VER_FILE.finditer(stem))
-    return normalize_version(found[-1].group(1)) if found else None
+    return normalize_version(found[-1].group(1) or found[-1].group(2)) if found else None
 
 
 def versions_in_body(text: str) -> list[Fact]:
@@ -67,7 +70,7 @@ def versions_in_body(text: str) -> list[Fact]:
 
 
 # ------------------------------------------------------------------ 날짜·기간
-_DATE = r"(\d{4})\s*(?:[.\-/]|년)\s*(\d{1,2})\s*(?:[.\-/]|월)\s*(\d{1,2})\s*일?"
+_DATE = r"(?<!\d)(\d{4})\s*(?:[.\-/]|년)\s*(\d{1,2})\s*(?:[.\-/]|월)\s*(\d{1,2})(?!\d)\s*일?"
 _RANGE = re.compile(_DATE + r"\s*\.?\s*(?:[~∼〜–—-]|부터|에서)\s*" + _DATE + r"\s*(?:까지)?")
 _PERIOD_LINE = {
     "study_period": re.compile(r"연구\s*기간|연구\s*수행\s*기간|과제\s*기간"),
@@ -106,17 +109,17 @@ def _fmt_range(a: date | None, b: date | None) -> str:
 # ------------------------------------------------------------------ 수치 항목
 _SUBJECTS = re.compile(
     r"(?:목표\s*)?(?:연구\s*)?(?:대상자|피험자|시험대상자|환자|참여자)\s*(?:수|의\s*수)?\s*(?:는|은|:|：)?\s*"
-    r"(?:총|약|최대|전체)?\s*(" + NUM + r")\s*(?:명|례|건)"
+    r"(?:총|약|최대|전체)?\s*(" + NUM + r")\s*(?:명|례|건)(?!\s*(?:당|씩))"
     r"|(?:총|약)\s*(" + NUM + r")\s*명(?:의|이|을)?\s*(?:연구대상자|대상자|환자|피험자|참여)"
     r"|(" + NUM + r")\s*명(?:이|의\s*대상자가)\s*참여"
     r"|(?:목표\s*규모\s*(?:는|은|[:：|])?\s*|(?m:^[ \t]*규모\s*\|\s*))"
     r"(?:총|약|최대|전체)?\s*(" + NUM + r")\s*명"
 )
 _GROUPS = re.compile(r"(?:시험군|실험군|치료군)\s*(" + NUM + r")\s*명\s*[,，·및]+\s*대조군\s*(" + NUM + r")\s*명")
-DOSE_AMOUNT = re.compile(r"\d+(?:\.\d+)?\s*(?:mg|㎎|g|mL|ml|㎖|μg|mcg|IU|단위)(?![A-Za-z])(?:\s*/\s*(?:kg|m2|㎡|day|일))?")
+DOSE_AMOUNT = re.compile(r"(?<![\d,.])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:mg|㎎|g|mL|ml|㎖|μg|mcg|IU|단위)(?![A-Za-z])(?:\s*/\s*(?:kg|m2|㎡|day|일))?")
 _DOSAGE = re.compile(
     r"(?:(?:1일|하루|매일)\s*(?:(\d+)\s*회\s*,?\s*)?(?:아침\s*|저녁\s*|1회\s*)?|1회\s*)"
-    r"(\d+(?:\.\d+)?)\s*(mg|㎎|g|mL|ml|㎖|μg|mcg|IU|단위)(?![A-Za-z])"
+    r"((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*(mg|㎎|g|mL|ml|㎖|μg|mcg|IU|단위)(?![A-Za-z])"
     r"(?:\s*/\s*(kg|m2|㎡|day|일))?(?!\s*/)"
 )
 _KOREAN_NUMBERS = {"한": 1, "두": 2, "세": 3, "네": 4, "다섯": 5, "여섯": 6, "일곱": 7, "여덟": 8, "아홉": 9, "열": 10}
@@ -124,16 +127,17 @@ _VISIT_NUMBER = r"\d+|" + "|".join(_KOREAN_NUMBERS)
 _VISITS = re.compile(r"(?:총|전체)\s*(" + _VISIT_NUMBER + r")\s*(?:회|차례)\s*(?:의\s*)?(?:방문|내원)|(?:방문|내원)\s*(?:횟수)?\s*(?:는|은|:|：)?\s*(?:총)?\s*(" + _VISIT_NUMBER + r")\s*(?:회|차례)(?![ \t]*분)")
 _VISIT_SLOT = re.compile(r"(?:첫(?:째)?|(?:두|세|네|\d+)[ \t]*번째|\d+차|추적|기저|초기|마지막)[ \t]*$")
 _DURATION = re.compile(
-    r"(?:시험|참여|투약|투여|치료|관찰)\s*기간\s*(?:은|는|:|：)?\s*(?:총|약)?\s*(\d+)\s*(주|개월|달|일|년)"
+    r"(?:시험|참여|투약|투여|치료|관찰)\s*기간\s*(?:은|는|:|：)?\s*(?:총|약)?\s*(\d{1,3})\s*(주|개월|달|일|년)(?!\s*\d+\s*월)"
 )
-_RETENTION = re.compile(r"(\d+)\s*년\s*(?:(?:간|동안)?\s*(?:보관|보존)|(?:이\s*지나면|후|뒤)\s*(?:폐기|파기|삭제))")
+_RETENTION = re.compile(r"(\d+)\s*년\s*(?:(?:이상\s*)?(?:간|동안)?\s*(?:보관|보존)|(?:이\s*지나면|후|뒤)\s*(?:폐기|파기|삭제))")
 _RETENTION_ANCHOR = re.compile(r"연구\s*종료|예정\s*종료일|수집일\s*부터")
 _RETENTION_SUBJECT = re.compile(
     r"(?P<contact>이메일\s*(?:주소|목록|파일)|연락처\s*(?:목록|파일)|연락\s*파일)"
     r"|(?P<analysis>분석(?:용)?\s*(?:자료|파일|데이터))"
 )
 _DRUG = re.compile(r"(?:시험약|연구약|시험약물|시험제품|임상시험용\s*의약품)\s*(?:명|명칭)?\s*(?:은|는|:|：)\s*([A-Za-z가-힣][A-Za-z0-9가-힣\-]{1,30})")
-_PI = re.compile(r"(?:연구책임자|책임연구자|연구 책임자)\s*(?:성명|이름)?\s*(?:은|는|:|：)\s*([가-힣]{2,4})(?![가-힣])")
+_PI = re.compile(r"(?:연구책임자|책임연구자|연구 책임자)\s*(?:성명|이름)?\s*(?:[:：]\s*([가-힣]{2,4})(?![가-힣])"
+                 r"|(?:은|는)\s*([가-힣]{2,4})\s*(?=교수|박사|선생|의사|연구원|\(|입니다|이며|이다))")
 _TITLE = re.compile(r"(?:연구\s*제목|연구\s*과제명|과제명|연구명)\s*(?:\(국문\))?\s*[:：]\s*(.{6,200})")
 
 UNIT_ALIASES = {"㎎": "mg", "㎖": "mL", "ml": "mL", "mcg": "μg", "달": "개월"}
@@ -170,7 +174,7 @@ def extract(text: str) -> list[Fact]:
             facts.append(Fact("subjects", str(_num(m.group(1)) + _num(m.group(2))), m.group(0), _line_of(text, m.start())))
     for m in _DOSAGE.finditer(text):
         unit = UNIT_ALIASES.get(m.group(3), m.group(3))
-        amount = Decimal(m.group(2))
+        amount = Decimal(m.group(2).replace(",", ""))
         if unit == "g":
             unit, amount = "mg", amount * 1000
         if unit == "μg":
@@ -188,7 +192,13 @@ def extract(text: str) -> list[Fact]:
                                       m.group(0).strip(), _line_of(text, m.start())), _near(text, m.start(), m.end())))
     for m in _DURATION.finditer(text):
         unit = UNIT_ALIASES.get(m.group(2), m.group(2))
-        facts.append(Fact("duration", f"{int(m.group(1))}{unit}", m.group(0).strip(), _line_of(text, m.start())))
+        amount = int(m.group(1))
+        # 같은 길이를 다른 단위로 쓴 경우(12개월=1년, 7일=1주)를 불일치로 보지 않도록 단위를 맞춘다.
+        if unit == "개월" and amount and amount % 12 == 0:
+            amount, unit = amount // 12, "년"
+        elif unit == "일" and amount and amount % 7 == 0:
+            amount, unit = amount // 7, "주"
+        facts.append(Fact("duration", f"{amount}{unit}", m.group(0).strip(), _line_of(text, m.start())))
     for m in _RETENTION.finditer(text):
         context = re.split(r"(?<=[.!?。])\s+|[;\n]", text[max(0, m.start() - 110):m.start()])[-1]
         facts.append(_with_scope(Fact("retention", str(int(m.group(1))), m.group(0).strip(),
@@ -196,7 +206,8 @@ def extract(text: str) -> list[Fact]:
     for m in _DRUG.finditer(text):
         facts.append(Fact("drug", m.group(1).strip().lower(), m.group(1).strip(), _line_of(text, m.start())))
     for m in _PI.finditer(text):
-        facts.append(Fact("pi", m.group(1), m.group(1), _line_of(text, m.start())))
+        name = m.group(1) or m.group(2)
+        facts.append(Fact("pi", name, name, _line_of(text, m.start())))
     for m in _TITLE.finditer(text):
         title = m.group(1).strip().rstrip(".")
         facts.append(Fact("title", _norm_title(title), title, _line_of(text, m.start())))

@@ -83,6 +83,7 @@ EXPECTED_KINDS: dict[str, set[str]] = {
 OLE_MAGIC = bytes.fromhex("D0CF11E0A1B11AE1")
 MAX_UNCOMPRESSED = 500 * 1024 * 1024  # 압축 해제 총량 상한(압축 폭탄 의심)
 MAX_RATIO = 200
+MAX_ENTRY_BYTES = 100 * 1024 * 1024  # 압축 해제 시 항목 하나의 상한(문서 XML은 보통 수 MB)
 
 
 @dataclass
@@ -214,7 +215,11 @@ def _zip_kind(raw: bytes, info: dict[str, Any]) -> str:
         compressed = sum(i.compress_size for i in zf.infolist()) or 1
         info["zip_entries"] = len(names)
         info["zip_uncompressed"] = total
-        info["zip_bomb"] = total > MAX_UNCOMPRESSED or (total > 50 * 1024 * 1024 and total / compressed > MAX_RATIO)
+        # 압축이 안 된 채움 항목을 섞어 전체 압축률을 낮추는 우회를 막기 위해 항목별 압축률도 본다.
+        inflated = any(i.file_size > MAX_ENTRY_BYTES or (i.file_size > 10 * 1024 * 1024
+                       and i.file_size / (i.compress_size or 1) > MAX_RATIO) for i in zf.infolist())
+        info["zip_bomb"] = (total > MAX_UNCOMPRESSED or inflated
+                            or (total > 50 * 1024 * 1024 and total / compressed > MAX_RATIO))
         info["zip_encrypted"] = any(i.flag_bits & 0x1 for i in zf.infolist())
         info["ooxml_macro"] = any(n.lower().endswith("vbaproject.bin") for n in names)
         if "mimetype" in names:

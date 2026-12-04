@@ -49,6 +49,13 @@ def _read_doc(key: str, name: str, raw: bytes, doc_type: str, document_id: int |
               *, allow_ai_ocr: bool = False) -> QCDoc:
     from ..docproc.text import detect_format, extract_text
 
+    blocked = ""
+    if allow_ai_ocr:
+        # 스캔본 원본을 AI로 보내기 전에 기관이 허용한 서류 종류인지 확인한다(IRB_AI_DOC_TYPES_ALLOWED).
+        from ..ai.privacy import binary_allowed
+
+        allow_ai_ocr, why = binary_allowed(doc_type, "")
+        blocked = "" if allow_ai_ocr else f"AI 문서 인식을 하지 않았습니다: {why}"
     ex = extract_text(name, raw, allow_ai_ocr=allow_ai_ocr)
     fmt = detect_format(name, raw)
     text = ex.text or ""
@@ -56,7 +63,7 @@ def _read_doc(key: str, name: str, raw: bytes, doc_type: str, document_id: int |
     if extra:
         text = f"{text}\n[QC: 머리글·바닥글]\n{extra}" if text.strip() else ""
     return QCDoc(key=key, name=name, doc_type=doc_type, text=text, document_id=document_id,
-                 fmt=fmt, warnings=list(ex.warnings or []))
+                 fmt=fmt, warnings=[*(ex.warnings or []), *([blocked] if blocked and not text.strip() else [])])
 
 
 def _header_footer_text(raw: bytes) -> str:

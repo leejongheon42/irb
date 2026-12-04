@@ -474,3 +474,83 @@ def test_local_env_file_fills_only_unset_variables(tmp_path, monkeypatch):
     assert load_env_file(env)
     assert fake == {"IRB_AI_ENABLED": "true", "OPENROUTER_API_KEY": "file-key", "IRB_AI_PROVIDER": "anthropic"}
     assert not load_env_file(tmp_path / "missing.env")
+
+
+SAMPLES = Path(__file__).resolve().parent.parent / "samples" / "mvp_demo"
+
+
+def test_clean_sample_set_has_no_false_alarms_for_matching_values_or_submitted_files(client, db):
+    token = _login(client)
+    folder = SAMPLES / "01_양호_제출세트"
+    _upload(client, token, *[(path.name, path.read_bytes()) for path in sorted(folder.iterdir()) if path.is_file()])
+    review_url = client.post("/mvp/review", data={"csrf_token": token}, follow_redirects=False).headers["location"]
+    assert client.get(f"/api{review_url}").json()["verdict"] == "PASS"
+    run = db.get(QCRun, int(review_url.rsplit("/", 1)[1]))
+    titles = [issue["title"] for issue in run.issues]
+    # 두 문서의 값이 같은 기간은 '확인 필요'로 묻지 않는다.
+    assert not any("기간 확인 필요" in title for title in titles), titles
+    # 이미 올린 교육이수증의 제출 여부를 다시 묻지 않는다.
+    assert "연구윤리 교육이수증 제출 여부 확인" not in titles
+    # 약물 투여 연구에는 심의면제 신청 근거를 묻지 않는다.
+    assert "심의면제 신청 근거 제출 여부 확인" not in titles
+
+
+def test_abandoned_part_transfers_are_capped_per_user(client, db):
+    from irb_automation.web.routes_mvp import MAX_OPEN_TRANSFERS, PART_BYTES
+
+    token = _login(client)
+    size = PART_BYTES + 10
+    for _ in range(MAX_OPEN_TRANSFERS + 3):
+        started = client.post("/mvp/files/parts", data={"csrf_token": token, "index": 0, "size": size},
+                              files={"part": ("큰파일.pdf", b"x" * PART_BYTES)})
+        assert started.status_code == 200
+    transfers = set(db.scalars(select(MvpUploadPart.transfer)).all())
+    assert len(transfers) == MAX_OPEN_TRANSFERS
+    # 가장 최근 전송은 이어서 완료할 수 있다.
+    assert started.json()["transfer"] in transfers
+
+
+def test_unreadable_document_in_a_good_bundle_blocks_pass_and_is_listed(client, db):
+    token = _login(client)
+    folder = SAMPLES / "01_양호_제출세트"
+    files = [(path.name, path.read_bytes()) for path in sorted(folder.iterdir()) if path.suffix == ".docx"]
+    blank = PdfWriter()
+    blank.add_blank_page(width=400, height=600)
+    with io.BytesIO() as buffer:
+        blank.write(buffer)
+        _upload(client, token, *files, ("스캔_동의서.pdf", buffer.getvalue()))
+    review_url = client.post("/mvp/review", data={"csrf_token": token}, follow_redirects=False).headers["location"]
+    status = client.get(f"/api{review_url}").json()
+    assert status["verdict"] != "PASS"
+    run = db.get(QCRun, int(review_url.rsplit("/", 1)[1]))
+    unreadable = {doc["key"] for doc in run.docs if not doc["chars"]}
+    assert unreadable and any(issue["doc"] in unreadable for issue in run.issues if issue["id"] in run.counts["notes"])
+
+
+def test_review_waiting_in_this_process_queue_is_not_expired(client, db, users, monkeypatch):
+    from irb_automation.mvp import service
+
+    run = QCRun(created_by=users["researcher"].id, status="queued", stage=service.QUEUED, mvp_attempt="a1",
+                stage_updated_at=now() - service.STALE_AFTER - timedelta(minutes=1))
+    db.add(run)
+    db.commit()
+    monkeypatch.setattr(service, "_queued", {(run.id, "a1")})
+    service.expire_stalled(db, users["researcher"].id)
+    db.refresh(run)
+    assert run.status == "queued"
+    monkeypatch.setattr(service, "_queued", set())
+    service.expire_stalled(db, users["researcher"].id)
+    db.refresh(run)
+    assert run.status == "failed"
+
+
+def test_defective_sample_set_counts_one_dosing_difference_once(client, db):
+    token = _login(client)
+    folder = SAMPLES / "02_결함_제출세트"
+    _upload(client, token, *[(path.name, path.read_bytes()) for path in sorted(folder.iterdir()) if path.is_file()])
+    review_url = client.post("/mvp/review", data={"csrf_token": token}, follow_redirects=False).headers["location"]
+    run = db.get(QCRun, int(review_url.rsplit("/", 1)[1]))
+    deducted = {issue["code"] for issue in run.issues if str(issue["id"]) in run.counts["deductions"]}
+    assert run.verdict == "FAIL"
+    assert {"CROSS_DOSAGE", "CROSS_VISITS", "VERSION_MISMATCH"} <= deducted
+    assert "CROSS_DOSE_FREQ" not in deducted

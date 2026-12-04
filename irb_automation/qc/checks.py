@@ -264,7 +264,8 @@ def cross_check(docs: list[QCDoc], protocol: Any | None, profile: Profile | None
         locations = item["locations"]
         values = sorted({loc["norm"] for loc in locations})
         rule_id, flag, severity = cross_metadata(key)
-        if not item["different"] and not item["uncertain"]:
+        if not item["different"] and (not item["uncertain"] or len(values) == 1):
+            # 모든 문서의 값이 같으면 범위가 달라 보여도 서로 어긋날 수 없으므로 확인을 요청하지 않는다.
             continue
         reason = "scope_unclear" if item["uncertain"] else ""
         if profile and ((rule_id in ("M02", "M03") and "drug" not in profile)
@@ -284,7 +285,21 @@ def cross_check(docs: list[QCDoc], protocol: Any | None, profile: Profile | None
                                else "각 문서의 값이 같은 대상과 범위를 가리킵니까?") if reason
                      else "어느 문서의 값을 기준으로 사용할까요?", targets=[], fact_key=key)
         out.append(issue)
+    _merge_frequency_into_dosage(out)
     return out + record_findings(docs, protocol, out)
+
+
+def _merge_frequency_into_dosage(issues: list[dict]) -> None:
+    """'1일 2회 200mg ↔ 1일 1회 100mg'의 횟수 차이는 용량·횟수 불일치에 이미 들어 있으므로 한 번만 감점한다."""
+    dosages = [i for i in issues if i.get("fact_key") == "dosage" and i.get("result") == "mismatch"]
+    for freq in (i for i in issues if i.get("fact_key") == "dose_freq" and i.get("result") == "mismatch"):
+        by_doc = {loc["doc"]: loc["norm"] for loc in freq["locations"]}
+        for dosage in dosages:
+            covered = {loc["doc"]: hit[1] for loc in dosage["locations"]
+                       if (hit := re.search(r"(\d+)\s*회", loc.get("value") or ""))}
+            if by_doc and all(covered.get(doc) == norm for doc, norm in by_doc.items()):
+                freq["group"] = dosage["group"]
+                break
 
 
 def _show(key: str, f: F.Fact) -> str:

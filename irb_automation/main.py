@@ -75,6 +75,9 @@ async def lifespan(app: FastAPI):
             db.commit()
         if created:
             log.info("builtin accounts: %s", ", ".join(created))
+        if not settings.is_sqlite and (settings.guest_password == "guest" or settings.admin_password == "medilux_admin"):
+            log.warning("기본 계정이 알려진 기본 비밀번호로 열려 있습니다. 운영 배포에서는 IRB_ADMIN_PASSWORD·"
+                        "IRB_GUEST_PASSWORD를 바꾸거나 IRB_BUILTIN_ACCOUNTS=false로 끄십시오.")
     if settings.builtin_accounts or settings.super_admin_password:
         from .seed import DEFAULT_SUPER_ADMIN_PASSWORD, ensure_super_admin
 

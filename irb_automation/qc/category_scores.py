@@ -55,6 +55,11 @@ def score_run(run: QCRun) -> None:
         and (issue.get("advice") or issue.get("confidence") == "ai_unverified"
              or issue.get("result") == "needs_check" or issue.get("status") == "unchecked")
     ]
+    # 본문을 읽지 못한 서류는 점검하지 못했으므로 점수에서 빠지는 대신 확인 필요 항목으로 남기고 통과시키지 않는다.
+    unreadable_keys = {doc["key"] for doc in run.docs if not doc["chars"]}
+    if readable_keys and unreadable_keys:
+        notes += [issue["id"] for issue in run.issues
+                  if issue.get("doc") in unreadable_keys and not issue.get("merged_into") and issue["id"] not in notes]
     seen: set[str | int] = set()
     deductions: dict[int, int] = {}
     for issue in sorted(eligible, key=lambda item: (SEVERITIES.index(item["severity"]), item["id"])):
@@ -80,7 +85,8 @@ def score_run(run: QCRun) -> None:
                             for issue in run.issues)
     run.score = sum(area["score"] for area in areas.values()) if readable_keys else 0
     run.verdict = ("HOLD" if not readable_keys else "FAIL" if critical and scoring["critical_fails"]
-                   else "PASS" if run.score >= scoring["pass_score"] and not disputed_critical else "REVISE")
+                   else "PASS" if run.score >= scoring["pass_score"] and not disputed_critical and not unreadable_keys
+                   else "REVISE")
     run.counts = {
         "na": not readable_keys, "areas": areas, "documents": documents, "deductions": deductions, "notes": notes,
         "max_score": sum(area["points"] for area in areas.values()), "scoring": scoring,

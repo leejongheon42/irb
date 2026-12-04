@@ -38,6 +38,11 @@ def load_env_file(path: Path | None = None) -> bool:
     return True
 
 
+def _weak_secret(value: str) -> bool:
+    """비워 둔 값은 약하지 않다(자동 생성 대상). 예시 값이거나 16자 미만이면 약한 키로 본다."""
+    return bool(value) and (value.strip().lower().startswith("change-me") or len(value.strip()) < 16)
+
+
 def _env_bool(name: str, default: bool) -> bool:
     value = os.environ.get(name)
     if value is None:
@@ -165,6 +170,11 @@ class Settings:
         self.database_url = normalize_database_url(self.database_url)
         if not self.secret_key:
             self.secret_key = os.environ.get("IRB_SECRET_KEY", "")
+        # .env.example의 자리표시자(change-me…)나 너무 짧은 키는 세션 위조에 쓰일 수 있으므로 무시하고 새로 만든다.
+        if _weak_secret(self.secret_key):
+            self.secret_key = ""
+        if _weak_secret(self.pseudonym_secret):
+            self.pseudonym_secret = ""
         if not self.secret_key:
             self.secret_key = secrets.token_hex(32)
             self.generated_secrets.add("secret_key")

@@ -75,7 +75,10 @@ def _client() -> Any:
             if _client_factory is not None:
                 _client_cache = _client_factory()
             else:
-                _client_cache = _sdk().Anthropic(api_key=get_settings().claude_api_key or None)
+                settings = get_settings()
+                # SDK 기본값(읽기 600초·재시도 2회)이면 한 번의 호출이 설정한 AI 제한 시간을 몇 배로 넘길 수 있다.
+                _client_cache = _sdk().Anthropic(api_key=settings.claude_api_key or None,
+                                                 timeout=float(settings.ai_timeout_seconds), max_retries=1)
         except AIUnavailable:
             raise
         except Exception as e:  # SDK 생성 단계의 설정 오류(자격증명 형식 등)
