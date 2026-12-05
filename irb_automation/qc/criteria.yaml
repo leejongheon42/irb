@@ -47,9 +47,9 @@ categories:
 # ------------------------------------------------------------------ 필수 기재사항
 required:
   consent_form:
-    - {id: purpose, label: "연구 목적", severity: critical, any: ["연구 목적", "연구의 목적", "목적"]}
+    - {id: purpose, label: "연구 목적", severity: critical, any: ["연구 목적", "연구의 목적", "목적", "re:(?:알아보|파악하|확인하|비교하|평가하|관찰하)는\\s*(?:연구|설문|조사)"]}
     - {id: procedure, label: "연구 방법·절차", severity: critical, any: ["연구 방법", "연구방법", "절차", "진행 방법", "참여 방법", "참여하게 되면"]}
-    - {id: duration, label: "참여 기간", severity: major, any: ["참여 기간", "연구 기간", "연구기간", "참여기간"], structured: true, must: ["re:\\d+\\s*(?:일|주|개월|년|[./-])"]}
+    - {id: duration, label: "참여 기간", severity: major, any: ["참여 기간", "연구 기간", "연구기간", "참여기간", "re:\\d+\\s*(?:일|주|개월)\\s*(?:이내|동안|간)\\s*(?:에\\s*)?(?:제출|참여|착용|복용|응답|작성)"], structured: true, must: ["re:\\d+\\s*(?:일|주|개월|년|[./-])"]}
     - {id: subjects, label: "예상 연구대상자 수", severity: minor, any: ["re:\\d[\\d,]*\\s*명", "대상자 수", "참여 인원"], structured: true, min_chars: 3, must: ["re:\\d[\\d,]*\\s*명"]}
     - {id: risk, label: "예측되는 위험·불편", severity: critical, any: ["위험", "불편", "이상반응", "부작용"]}
     - {id: benefit, label: "예상되는 이익", severity: major, any: ["이익", "혜택", "도움"]}
@@ -59,12 +59,12 @@ required:
     - {id: no_penalty, label: "참여 거부·철회 시 불이익 없음", severity: major, any: ["불이익"], must: ["re:불이익.{0,10}(?:없|않)"]}
     - {id: compensation, label: "연구 관련 손상 시 보상", severity: major, any: ["보상", "배상"]}
     - {id: cost, label: "비용 부담·사례비", severity: minor, any: ["비용", "사례", "부담"]}
-    - {id: researcher_contact, label: "연구자 연락처", severity: major, any: ['re:연구책임자|담당 연구자|연구자 연락처|연구\s*(?:관련\s*)?문의\s*[:：]'], structured: true, must: ["re:\\d{2,4}-\\d{3,4}-\\d{4}|[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}"]}
+    - {id: researcher_contact, label: "연구자 연락처", severity: major, any: ['re:연구책임자|담당 연구자|연구자 연락처|연구\s*(?:관련\s*)?문의\s*(?:는|처|[:：])'], structured: true, must: ["re:\\d{2,4}-\\d{3,4}-\\d{4}|[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}"]}
     - {id: irb_contact, label: "IRB 연락처", severity: major, any: ["기관생명윤리위원회", "IRB", "생명윤리위원회"], must: ["re:\\d{2,4}-\\d{3,4}-\\d{4}|[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}"], structured: true, min_chars: 10}
     - {id: records_access, label: "기록 열람(모니터링·점검) 허용", severity: minor, any: ["열람", "모니터링", "점검", "실태조사"]}
     - {id: retention, label: "자료 보관 기간·폐기", severity: major, any: ["보관", "폐기", "파기"]}
     - {id: new_info, label: "새로운 정보 제공", severity: minor, any: ["새로운 정보", "알려 드", "알려드"]}
-    - {id: signature, label: "서명·날짜란", severity: major, all: ["서명", "re:날짜|일자|년\\s*월\\s*일"], structured: true, min_chars: 8}
+    - {id: signature, label: "서명·날짜란", severity: major, all: ["서명", "re:날짜|일자|확인일|년\\s*월\\s*일"], structured: true, min_chars: 8}
     - {id: guardian, label: "법정대리인 동의", severity: critical, any: ["법정대리인"], when: [children]}
     - {id: assent, label: "아동 동의(assent) 절차", severity: major, any: ["아동 동의", "assent", "어린이 동의", "아동용"], when: [children]}
   protocol:

@@ -412,4 +412,8 @@ def run_rules(docs: list[QCDoc], protocol: Any | None, extra: set[str] | None = 
     readable = [d for d in docs if d.text.strip()]
     p1 = combine_study_findings(readable, p1)
     p1 += check_terminology(readable) + cross_check(readable, protocol, profile)
+    if not (profile or {}).get("compare_only"):
+        from .bundle_consistency import bundle_findings
+
+        p1 += bundle_findings(readable, p1)
     return p1, p3
